@@ -159,9 +159,9 @@
     },
     {
       "path": "views/IdleExpanded.qml",
-      "sha256": "8fbe1d5cc6418bfeb2f796ed9ccc7aa05956d333bb6493e8643c087c18333a64",
+      "sha256": "fc3ce8e80c2ae5d3f264f37d14da6e3784e9ff4bd4693d88fdfbca223e188035",
       "mode": 420,
-      "bytes": 8320
+      "bytes": 22560
     },
     {
       "path": "views/IdleFace.qml",

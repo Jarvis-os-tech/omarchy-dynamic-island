@@ -1,193 +1,224 @@
 import QtQuick
 import Quickshell
+import Quickshell.Services.Pipewire
 import qs.Commons
 import "../IslandModel.js" as Model
 
-// What the island opens into when nothing is live: the time, the date, the
-// next meeting, the battery, and one-tap timers and a stopwatch.
+// What the island opens into when nothing is live:
+// Clean typography clock, date/agenda, compact system telemetry capsule,
+// and a quick-toggles utility dock.
 Item {
     id: view
 
     property var island: null
-    readonly property int pad: island.s(26)
-    readonly property var nextEvent: island.calendar.next
+    readonly property int pad: island.s(22)
+    readonly property var nextEvent: island.calendar ? island.calendar.next : null
+    readonly property var clocks: island ? island.clocks : null
+    readonly property bool stopwatchRunning: clocks ? clocks.stopwatchRunning : false
+    readonly property bool micMuted: island ? island.micMuted : (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio ? Pipewire.defaultAudioSource.audio.muted : false)
 
     SystemClock {
         id: clock
         precision: SystemClock.Seconds
     }
 
-    Column {
-        x: view.pad
-        y: island.s(18)
-        spacing: island.s(1)
+    readonly property bool hasAmPm: island.clockFormat.indexOf("AP") !== -1 || island.clockFormat.indexOf("ap") !== -1
+    readonly property string timeNum: hasAmPm ? Qt.formatDateTime(clock.date, "h:mm AP").replace(/\s*[AaPp][Mm]$/, "") : Qt.formatDateTime(clock.date, island.clockFormat)
+    readonly property string ampmText: hasAmPm ? Qt.formatDateTime(clock.date, "AP") : ""
 
-        Text {
-            text: Qt.formatDateTime(clock.date, island.clockFormat)
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-            font.family: island.fontFamily
-            font.pixelSize: island.f(30)
-            font.weight: Font.Normal
-            font.letterSpacing: -1.2
-            font.features: {
-                "tnum": 1
+    // ------------------------------------------------------------------
+    // Header Row: Time & Date (Left), Telemetry Capsule (Right)
+    // ------------------------------------------------------------------
+    Column {
+        id: timeCol
+        x: view.pad
+        y: island.s(15)
+        spacing: island.s(2)
+
+        Row {
+            spacing: island.s(6)
+
+            Text {
+                text: view.timeNum
+                textFormat: Text.PlainText
+                renderType: Text.NativeRendering
+                font.family: island.fontFamily
+                font.pixelSize: island.f(32)
+                font.weight: Font.DemiBold
+                font.letterSpacing: -1.2
+                font.features: {
+                    "tnum": 1
+                }
+                color: island.fg
+                anchors.baseline: ampmLabel.baseline
             }
-            color: island.fg
+
+            Text {
+                id: ampmLabel
+                visible: view.ampmText.length > 0
+                text: view.ampmText
+                textFormat: Text.PlainText
+                renderType: Text.NativeRendering
+                font.family: island.textFamily
+                font.pixelSize: island.f(12)
+                font.weight: Font.DemiBold
+                color: island.fgDim
+            }
         }
 
-        // The date (or next meeting) opens the calendar.
+        // Clickable date or upcoming calendar meeting
         Text {
             id: dateLine
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: island.openCalendar()
-                onContainsMouseChanged: dateLine.font.underline = containsMouse
-            }
-            text: view.nextEvent ? "󰃭  " + view.nextEvent.title + "  ·  " + Qt.formatDateTime(new Date(view.nextEvent.start), island.clockFormat.indexOf("AP") !== -1 ? "h:mm AP" : "HH:mm") : Qt.formatDateTime(clock.date, "dddd, d MMMM") + (island.calendar.todayAllDay.length > 0 ? "  ·  " + island.calendar.todayAllDay.join(", ") : "")
-            width: controlsBtn.x > 0 ? Math.max(0, controlsBtn.x - view.pad - island.s(12)) : parent.width * 0.5
+            text: view.nextEvent ? ("󰃭  " + view.nextEvent.title + "  ·  " + Qt.formatDateTime(new Date(view.nextEvent.start), view.hasAmPm ? "h:mm AP" : "HH:mm")) : ("󰃭  " + Qt.formatDateTime(clock.date, "dddd, d MMMM") + (island.calendar && island.calendar.todayAllDay && island.calendar.todayAllDay.length > 0 ? "  ·  " + island.calendar.todayAllDay.join(", ") : ""))
+            width: telemetryCapsule.visible ? Math.max(0, telemetryCapsule.x - view.pad - island.s(12)) : parent.width * 0.65
             elide: Text.ElideRight
             textFormat: Text.PlainText
             renderType: Text.NativeRendering
             font.family: island.textFamily
-            font.pixelSize: island.f(12)
+            font.pixelSize: island.f(11.5)
             color: view.nextEvent ? island.accentColor : island.fgDim
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (island && typeof island.openCalendar === "function") {
+                        island.openCalendar();
+                    }
+                }
+                onContainsMouseChanged: dateLine.font.underline = containsMouse
+            }
         }
     }
 
-    Column {
-        id: batteryCol
+    // Telemetry Capsule (RAM + Battery)
+    Rectangle {
+        id: telemetryCapsule
         anchors.right: parent.right
         anchors.rightMargin: view.pad
-        y: island.s(20)
-        spacing: island.s(2)
-        visible: island.hasBattery
+        y: island.s(16)
+        height: island.s(32)
+        radius: height / 2
+        color: Util.alpha(island.fg, 0.065)
+        border.width: 1
+        border.color: Util.alpha(island.fg, 0.09)
+        visible: (island.showRam && island.ramUsage > 0) || island.hasBattery
 
-        Text {
-            anchors.right: parent.right
-            text: Model.batteryIcon(island.batteryLevel, island.charging)
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-            font.family: island.fontFamily
-            font.pixelSize: island.f(26)
-            color: island.charging ? island.greenColor : (island.batteryLevel <= 0.2 ? island.urgentColor : island.fg)
-        }
+        Row {
+            anchors.centerIn: parent
+            anchors.leftMargin: island.s(12)
+            anchors.rightMargin: island.s(12)
+            spacing: island.s(10)
 
-        Text {
-            anchors.right: parent.right
-            text: Model.percentText(island.batteryLevel) + (island.charging ? " · charging" : "")
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-            font.family: island.fontFamily
-            font.pixelSize: island.f(11)
-            font.features: {
-                "tnum": 1
-            }
-            color: island.fgDim
-        }
-    }
+            // RAM item
+            Row {
+                visible: island.showRam && island.ramUsage > 0
+                spacing: island.s(5)
+                anchors.verticalCenter: parent.verticalCenter
 
-    Column {
-        id: ramCol
-        anchors.right: island.hasBattery ? batteryCol.left : parent.right
-        anchors.rightMargin: island.hasBattery ? island.s(14) : view.pad
-        y: island.s(20)
-        spacing: island.s(2)
-        visible: island.showRam && island.ramUsage > 0
-
-        Text {
-            anchors.right: parent.right
-            text: "󰍛"
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-            font.family: island.fontFamily
-            font.pixelSize: island.f(26)
-            color: island.ramUsage >= 0.85 ? island.urgentColor : (island.ramUsage >= 0.70 ? island.orangeColor : island.fg)
-        }
-
-        Text {
-            anchors.right: parent.right
-            text: Math.round(island.ramUsage * 100) + "% RAM"
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-            font.family: island.fontFamily
-            font.pixelSize: island.f(11)
-            font.features: {
-                "tnum": 1
-            }
-            color: island.fgDim
-        }
-    }
-
-    IconButton {
-        id: controlsBtn
-        anchors.right: ramCol.visible ? ramCol.left : (island.hasBattery ? batteryCol.left : parent.right)
-        anchors.rightMargin: (ramCol.visible || island.hasBattery) ? island.s(12) : view.pad
-        anchors.verticalCenter: (island.hasBattery || ramCol.visible) ? (ramCol.visible ? ramCol.verticalCenter : batteryCol.verticalCenter) : undefined
-        y: (island.hasBattery || ramCol.visible) ? undefined : island.s(20)
-        glyph: "󰘳"
-        glyphSize: island.f(17)
-        color: island.fgDim
-        fontFamily: island.fontFamily
-        onClicked: {
-            if (island && typeof island.switchExpandedView === "function") {
-                island.switchExpandedView("controls");
-            }
-        }
-    }
-
-    // One-tap timers and the stopwatch.
-    Row {
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: island.s(16)
-        spacing: island.s(6)
-
-        Repeater {
-            model: [
-                {
-                    label: "5 min",
-                    glyph: "󰔛",
-                    seconds: 300
-                },
-                {
-                    label: "15 min",
-                    glyph: "󰔛",
-                    seconds: 900
-                },
-                {
-                    label: "25 min",
-                    glyph: "󰔛",
-                    seconds: 1500
-                },
-                {
-                    label: "Stopwatch",
-                    glyph: "󱎫",
-                    seconds: 0
-                },
-                {
-                    label: "",
-                    glyph: "󰃭",
-                    seconds: -1
+                Text {
+                    text: "󰍛"
+                    textFormat: Text.PlainText
+                    renderType: Text.NativeRendering
+                    font.family: island.fontFamily
+                    font.pixelSize: island.f(13)
+                    color: island.ramUsage >= 0.85 ? island.urgentColor : (island.ramUsage >= 0.70 ? island.orangeColor : island.accentColor)
+                    anchors.verticalCenter: parent.verticalCenter
                 }
-            ]
 
+                Text {
+                    text: Math.round(island.ramUsage * 100) + "%"
+                    textFormat: Text.PlainText
+                    renderType: Text.NativeRendering
+                    font.family: island.fontFamily
+                    font.pixelSize: island.f(11)
+                    font.weight: Font.DemiBold
+                    font.features: {
+                        "tnum": 1
+                    }
+                    color: island.fg
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
+            // Divider
             Rectangle {
-                id: chip
-                required property var modelData
-                height: island.s(34)
-                width: chipLabel.implicitWidth + island.s(18)
+                visible: (island.showRam && island.ramUsage > 0) && island.hasBattery
+                width: 1
+                height: island.s(12)
+                color: Util.alpha(island.fg, 0.12)
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            // Battery item
+            Row {
+                visible: island.hasBattery
+                spacing: island.s(5)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    text: Model.batteryIcon(island.batteryLevel, island.charging)
+                    textFormat: Text.PlainText
+                    renderType: Text.NativeRendering
+                    font.family: island.fontFamily
+                    font.pixelSize: island.f(14)
+                    color: island.charging ? island.greenColor : (island.batteryLevel <= 0.2 ? island.urgentColor : (island.batteryLevel <= 0.4 ? island.orangeColor : island.greenColor))
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+
+                Text {
+                    text: Math.round(island.batteryLevel * 100) + "%"
+                    textFormat: Text.PlainText
+                    renderType: Text.NativeRendering
+                    font.family: island.fontFamily
+                    font.pixelSize: island.f(11)
+                    font.weight: Font.DemiBold
+                    font.features: {
+                        "tnum": 1
+                    }
+                    color: island.fg
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Bottom Dock: 5 Quick Action / Utility Tiles
+    // ------------------------------------------------------------------
+    Item {
+        id: dock
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: view.pad
+        anchors.rightMargin: view.pad
+        anchors.bottomMargin: island.s(16)
+        height: island.s(50)
+
+        readonly property real tileSpacing: island.s(6)
+        readonly property real tileWidth: (width - tileSpacing * 4) / 5
+
+        Row {
+            anchors.fill: parent
+            spacing: dock.tileSpacing
+
+            // 1. Quick Controls
+            Rectangle {
+                id: controlsTile
+                width: dock.tileWidth
+                height: dock.height
                 radius: island.s(12)
-                color: Util.alpha(chip.modelData.seconds > 0 ? island.orangeColor : island.accentColor, chipMouse.pressed ? 0.3 : (chipMouse.containsMouse ? 0.22 : 0.14))
+                color: controlsMouse.pressed ? Util.alpha(island.accentColor, 0.25) : (controlsMouse.containsMouse ? Util.alpha(island.fg, 0.12) : Util.alpha(island.fg, 0.055))
                 border.width: 1
-                border.color: Util.alpha(chip.modelData.seconds > 0 ? island.orangeColor : island.accentColor, chipMouse.containsMouse ? 0.4 : 0.18)
-                scale: chipMouse.pressed ? 0.94 : (chipMouse.containsMouse ? 1.025 : 1)
+                border.color: controlsMouse.containsMouse ? Util.alpha(island.accentColor, 0.4) : Util.alpha(island.fg, 0.08)
+                scale: controlsMouse.pressed ? 0.94 : (controlsMouse.containsMouse ? 1.03 : 1)
 
                 Behavior on scale {
                     NumberAnimation {
                         duration: 120
+                        easing.type: Easing.OutQuad
                     }
                 }
                 Behavior on color {
@@ -195,34 +226,322 @@ Item {
                         duration: 120
                     }
                 }
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
 
-                Text {
-                    id: chipLabel
+                Column {
                     anchors.centerIn: parent
-                    text: chip.modelData.label ? chip.modelData.glyph + " " + chip.modelData.label : chip.modelData.glyph
-                    textFormat: Text.PlainText
-                    renderType: Text.NativeRendering
-                    font.family: island.textFamily
-                    font.pixelSize: island.f(12)
-                    font.weight: Font.DemiBold
-                    color: chip.modelData.seconds > 0 ? island.orangeColor : island.accentColor
+                    spacing: island.s(3)
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰘳"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.fontFamily
+                        font.pixelSize: island.f(17)
+                        color: controlsMouse.containsMouse ? island.accentColor : island.fg
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Controls"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.textFamily
+                        font.pixelSize: island.f(10)
+                        font.weight: Font.DemiBold
+                        color: controlsMouse.containsMouse ? island.accentColor : island.fgDim
+                    }
                 }
 
                 MouseArea {
-                    id: chipMouse
+                    id: controlsMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (chip.modelData.seconds < 0) {
-                            island.openCalendar();
-                            return;
+                        if (island && typeof island.switchExpandedView === "function") {
+                            island.switchExpandedView("controls");
                         }
-                        if (chip.modelData.seconds > 0)
-                            island.clocks.startTimer(chip.modelData.seconds, "");
-                        else
-                            island.clocks.toggleStopwatch();
-                        island.collapse();
+                    }
+                }
+            }
+
+            // 2. Calendar
+            Rectangle {
+                id: calTile
+                width: dock.tileWidth
+                height: dock.height
+                radius: island.s(12)
+                color: calMouse.pressed ? Util.alpha(island.accentColor, 0.25) : (calMouse.containsMouse ? Util.alpha(island.fg, 0.12) : Util.alpha(island.fg, 0.055))
+                border.width: 1
+                border.color: calMouse.containsMouse ? Util.alpha(island.accentColor, 0.4) : Util.alpha(island.fg, 0.08)
+                scale: calMouse.pressed ? 0.94 : (calMouse.containsMouse ? 1.03 : 1)
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 120
+                        easing.type: Easing.OutQuad
+                    }
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: island.s(3)
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰃭"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.fontFamily
+                        font.pixelSize: island.f(17)
+                        color: calMouse.containsMouse ? island.accentColor : island.fg
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Calendar"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.textFamily
+                        font.pixelSize: island.f(10)
+                        font.weight: Font.DemiBold
+                        color: calMouse.containsMouse ? island.accentColor : island.fgDim
+                    }
+                }
+
+                MouseArea {
+                    id: calMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (island && typeof island.openCalendar === "function") {
+                            island.openCalendar();
+                        }
+                    }
+                }
+            }
+
+            // 3. Screen Capture
+            Rectangle {
+                id: captureTile
+                width: dock.tileWidth
+                height: dock.height
+                radius: island.s(12)
+                color: captureMouse.pressed ? Util.alpha(island.accentColor, 0.25) : (captureMouse.containsMouse ? Util.alpha(island.fg, 0.12) : Util.alpha(island.fg, 0.055))
+                border.width: 1
+                border.color: captureMouse.containsMouse ? Util.alpha(island.accentColor, 0.4) : Util.alpha(island.fg, 0.08)
+                scale: captureMouse.pressed ? 0.94 : (captureMouse.containsMouse ? 1.03 : 1)
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 120
+                        easing.type: Easing.OutQuad
+                    }
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: island.s(3)
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰄀"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.fontFamily
+                        font.pixelSize: island.f(17)
+                        color: captureMouse.containsMouse ? island.accentColor : island.fg
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Capture"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.textFamily
+                        font.pixelSize: island.f(10)
+                        font.weight: Font.DemiBold
+                        color: captureMouse.containsMouse ? island.accentColor : island.fgDim
+                    }
+                }
+
+                MouseArea {
+                    id: captureMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (island && typeof island.collapse === "function") {
+                            island.collapse();
+                        }
+                        Quickshell.execDetached(["/usr/share/omarchy/bin/omarchy-capture-screenshot"]);
+                    }
+                }
+            }
+
+            // 4. Mute Microphone
+            Rectangle {
+                id: micTile
+                width: dock.tileWidth
+                height: dock.height
+                radius: island.s(12)
+                readonly property bool isMuted: view.micMuted
+                color: isMuted ? Util.alpha(island.urgentColor, micMouse.pressed ? 0.35 : 0.22) : (micMouse.pressed ? Util.alpha(island.accentColor, 0.25) : (micMouse.containsMouse ? Util.alpha(island.fg, 0.12) : Util.alpha(island.fg, 0.055)))
+                border.width: 1
+                border.color: isMuted ? Util.alpha(island.urgentColor, 0.5) : (micMouse.containsMouse ? Util.alpha(island.accentColor, 0.4) : Util.alpha(island.fg, 0.08))
+                scale: micMouse.pressed ? 0.94 : (micMouse.containsMouse ? 1.03 : 1)
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 120
+                        easing.type: Easing.OutQuad
+                    }
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: island.s(3)
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: micTile.isMuted ? "󰍭" : "󰍬"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.fontFamily
+                        font.pixelSize: island.f(17)
+                        color: micTile.isMuted ? island.urgentColor : (micMouse.containsMouse ? island.accentColor : island.fg)
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: micTile.isMuted ? "Unmute" : "Mute Mic"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.textFamily
+                        font.pixelSize: island.f(10)
+                        font.weight: Font.DemiBold
+                        color: micTile.isMuted ? island.urgentColor : (micMouse.containsMouse ? island.accentColor : island.fgDim)
+                    }
+                }
+
+                MouseArea {
+                    id: micMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (island && typeof island.toggleMicMute === "function") {
+                            island.toggleMicMute();
+                        } else {
+                            var src = Pipewire.defaultAudioSource;
+                            if (src && src.audio)
+                                src.audio.muted = !src.audio.muted;
+                        }
+                    }
+                }
+            }
+
+            // 5. Stopwatch
+            Rectangle {
+                id: stopwatchTile
+                width: dock.tileWidth
+                height: dock.height
+                radius: island.s(12)
+                readonly property bool isRunning: view.stopwatchRunning
+                color: isRunning ? Util.alpha(island.accentColor, swMouse.pressed ? 0.35 : 0.22) : (swMouse.pressed ? Util.alpha(island.accentColor, 0.25) : (swMouse.containsMouse ? Util.alpha(island.fg, 0.12) : Util.alpha(island.fg, 0.055)))
+                border.width: 1
+                border.color: isRunning ? Util.alpha(island.accentColor, 0.5) : (swMouse.containsMouse ? Util.alpha(island.accentColor, 0.4) : Util.alpha(island.fg, 0.08))
+                scale: swMouse.pressed ? 0.94 : (swMouse.containsMouse ? 1.03 : 1)
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: 120
+                        easing.type: Easing.OutQuad
+                    }
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: island.s(3)
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󱎫"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.fontFamily
+                        font.pixelSize: island.f(17)
+                        color: stopwatchTile.isRunning ? island.accentColor : (swMouse.containsMouse ? island.accentColor : island.fg)
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: stopwatchTile.isRunning ? "Running" : "Stopwatch"
+                        textFormat: Text.PlainText
+                        renderType: Text.NativeRendering
+                        font.family: island.textFamily
+                        font.pixelSize: island.f(10)
+                        font.weight: Font.DemiBold
+                        color: stopwatchTile.isRunning ? island.accentColor : (swMouse.containsMouse ? island.accentColor : island.fgDim)
+                    }
+                }
+
+                MouseArea {
+                    id: swMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (view.clocks) {
+                            view.clocks.toggleStopwatch();
+                        }
                     }
                 }
             }
