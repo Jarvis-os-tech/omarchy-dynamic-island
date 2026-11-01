@@ -57,6 +57,12 @@ if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin enable "$PLUGIN_ID" || true
 fi
 
+# Restart shell so live QML changes take effect immediately
+if command -v omarchy-restart-shell >/dev/null 2>&1; then
+  echo "Restarting Omarchy shell to apply QML updates..."
+  omarchy-restart-shell >/dev/null 2>&1 || true
+fi
+
 echo ""
 echo "============================================================"
 echo " ✓ Dynamic Island setup complete and enabled!"
