@@ -20,7 +20,7 @@ var sizes = {
   "media-expanded": { w: 404, h: 186, r: 42 },
   "recording-expanded": { w: 392, h: 76, r: 34 },
   "recording-media-expanded": { w: 404, h: 145, r: 40 },
-  "idle-expanded": { w: 424, h: 150, r: 40 },
+  "idle-expanded": { w: 432, h: 160, r: 40 },
   "notification":  { w: 404, h: 78, r: 34 },
   "notification-expanded": { w: 424, h: 140, r: 40 },
   "inbox":         { w: 200, h: 32, r: 16 },

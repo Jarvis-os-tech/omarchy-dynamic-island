@@ -32,25 +32,26 @@ Item {
     Column {
         id: timeCol
         x: view.pad
-        y: island.s(15)
-        spacing: island.s(2)
+        y: island.s(20)
+        spacing: island.s(3)
 
         Row {
+            id: clockRow
             spacing: island.s(6)
 
             Text {
+                id: timeText
                 text: view.timeNum
                 textFormat: Text.PlainText
                 renderType: Text.NativeRendering
                 font.family: island.fontFamily
-                font.pixelSize: island.f(32)
+                font.pixelSize: island.f(30)
                 font.weight: Font.DemiBold
-                font.letterSpacing: -1.2
+                font.letterSpacing: -1
                 font.features: {
                     "tnum": 1
                 }
                 color: island.fg
-                anchors.baseline: ampmLabel.baseline
             }
 
             Text {
@@ -60,9 +61,10 @@ Item {
                 textFormat: Text.PlainText
                 renderType: Text.NativeRendering
                 font.family: island.textFamily
-                font.pixelSize: island.f(12)
+                font.pixelSize: island.f(11)
                 font.weight: Font.DemiBold
                 color: island.fgDim
+                anchors.baseline: timeText.baseline
             }
         }
 
@@ -70,12 +72,12 @@ Item {
         Text {
             id: dateLine
             text: view.nextEvent ? ("󰃭  " + view.nextEvent.title + "  ·  " + Qt.formatDateTime(new Date(view.nextEvent.start), view.hasAmPm ? "h:mm AP" : "HH:mm")) : ("󰃭  " + Qt.formatDateTime(clock.date, "dddd, d MMMM") + (island.calendar && island.calendar.todayAllDay && island.calendar.todayAllDay.length > 0 ? "  ·  " + island.calendar.todayAllDay.join(", ") : ""))
-            width: telemetryCapsule.visible ? Math.max(0, telemetryCapsule.x - view.pad - island.s(12)) : parent.width * 0.65
+            width: telemetryCapsule.visible ? Math.max(0, telemetryCapsule.x - view.pad - island.s(14)) : parent.width * 0.65
             elide: Text.ElideRight
             textFormat: Text.PlainText
             renderType: Text.NativeRendering
             font.family: island.textFamily
-            font.pixelSize: island.f(11.5)
+            font.pixelSize: island.f(12)
             color: view.nextEvent ? island.accentColor : island.fgDim
 
             MouseArea {
@@ -97,19 +99,19 @@ Item {
         id: telemetryCapsule
         anchors.right: parent.right
         anchors.rightMargin: view.pad
-        y: island.s(16)
-        height: island.s(32)
+        anchors.verticalCenter: timeCol.verticalCenter
+        height: island.s(30)
+        width: telemRow.implicitWidth + island.s(22)
         radius: height / 2
-        color: Util.alpha(island.fg, 0.065)
+        color: Util.alpha(island.fg, 0.07)
         border.width: 1
-        border.color: Util.alpha(island.fg, 0.09)
+        border.color: Util.alpha(island.fg, 0.1)
         visible: (island.showRam && island.ramUsage > 0) || island.hasBattery
 
         Row {
+            id: telemRow
             anchors.centerIn: parent
-            anchors.leftMargin: island.s(12)
-            anchors.rightMargin: island.s(12)
-            spacing: island.s(10)
+            spacing: island.s(9)
 
             // RAM item
             Row {
@@ -147,7 +149,7 @@ Item {
                 visible: (island.showRam && island.ramUsage > 0) && island.hasBattery
                 width: 1
                 height: island.s(12)
-                color: Util.alpha(island.fg, 0.12)
+                color: Util.alpha(island.fg, 0.14)
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -194,8 +196,8 @@ Item {
         anchors.bottom: parent.bottom
         anchors.leftMargin: view.pad
         anchors.rightMargin: view.pad
-        anchors.bottomMargin: island.s(16)
-        height: island.s(50)
+        anchors.bottomMargin: island.s(18)
+        height: island.s(52)
 
         readonly property real tileSpacing: island.s(6)
         readonly property real tileWidth: (width - tileSpacing * 4) / 5
@@ -252,7 +254,7 @@ Item {
                         textFormat: Text.PlainText
                         renderType: Text.NativeRendering
                         font.family: island.textFamily
-                        font.pixelSize: island.f(10)
+                        font.pixelSize: island.f(10.5)
                         font.weight: Font.DemiBold
                         color: controlsMouse.containsMouse ? island.accentColor : island.fgDim
                     }
@@ -319,7 +321,7 @@ Item {
                         textFormat: Text.PlainText
                         renderType: Text.NativeRendering
                         font.family: island.textFamily
-                        font.pixelSize: island.f(10)
+                        font.pixelSize: island.f(10.5)
                         font.weight: Font.DemiBold
                         color: calMouse.containsMouse ? island.accentColor : island.fgDim
                     }
@@ -386,7 +388,7 @@ Item {
                         textFormat: Text.PlainText
                         renderType: Text.NativeRendering
                         font.family: island.textFamily
-                        font.pixelSize: island.f(10)
+                        font.pixelSize: island.f(10.5)
                         font.weight: Font.DemiBold
                         color: captureMouse.containsMouse ? island.accentColor : island.fgDim
                     }
@@ -455,7 +457,7 @@ Item {
                         textFormat: Text.PlainText
                         renderType: Text.NativeRendering
                         font.family: island.textFamily
-                        font.pixelSize: island.f(10)
+                        font.pixelSize: island.f(10.5)
                         font.weight: Font.DemiBold
                         color: micTile.isMuted ? island.urgentColor : (micMouse.containsMouse ? island.accentColor : island.fgDim)
                     }
@@ -527,7 +529,7 @@ Item {
                         textFormat: Text.PlainText
                         renderType: Text.NativeRendering
                         font.family: island.textFamily
-                        font.pixelSize: island.f(10)
+                        font.pixelSize: island.f(10.5)
                         font.weight: Font.DemiBold
                         color: stopwatchTile.isRunning ? island.accentColor : (swMouse.containsMouse ? island.accentColor : island.fgDim)
                     }
