@@ -102,6 +102,7 @@ Item {
     anchors.right: controlsBtn.left
     anchors.rightMargin: island.s(10)
     anchors.verticalCenter: art.verticalCenter
+    reducedMotion: island.reducedMotion === true
     playing: island.mediaPlaying
     color: island.mediaTint
     barWidth: island.s(3)

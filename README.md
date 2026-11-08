@@ -2,7 +2,7 @@
 
 A complete island-only source copy of the installed **Dynamic Island for Omarchy** plugin. The original independent plugin was used instead of the assistant-customized variant, so no assistant bridge, voice daemon, tool-approval handler or assistant-specific dashboard is included.
 
-The 44 original files are preserved unchanged, including the MIT license. This folder is separate from the assistant project.
+The original plugin components and MIT license are preserved, with subsequent visual and interaction upgrades maintained in this checkout.
 
 ## Setup & System Integration
 
@@ -39,11 +39,11 @@ For plugin settings and later installation, see the [original documentation](plu
 
 ## Verification
 
-Six automated checks passed:
+Validation includes:
 
-- Every copied file matches its original bytes and permissions; all local QML imports resolve.
+- The original component inventory and MIT license are preserved; all local QML imports resolve.
 - No assistant-specific integration names, bridges or hooks were found in the plugin files.
-- All 39 QML files parse without modifying or executing them.
+- All QML files parse without executing desktop integrations.
 - Fourteen JavaScript assertions check timer parsing, activity priority, view selection, microphone-stream classification and configuration handling.
 - The original screen-recovery suite passed its five behavioral cases plus setup and cleanup (seven QtTest passes), using an isolated offscreen environment.
 

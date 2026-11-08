@@ -10,18 +10,15 @@ ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT/'plugin'
 MANIFEST = json.loads((ROOT/'verification/source_manifest.json').read_text())
 
-def test_complete_source_and_license_preserved():
+def test_source_inventory_and_original_license_preserved():
+    # The manifest records the original import. Visual upgrades may add files
+    # and change implementation; original components and license must survive.
     rows = MANIFEST['files']
-    assert len(rows) == 46
-    assert {str(p.relative_to(PLUGIN)) for p in PLUGIN.rglob('*') if p.is_file()} == {r['path'] for r in rows}
-    for row in rows:
-        p = PLUGIN/row['path']
-        assert hashlib.sha256(p.read_bytes()).hexdigest() == row['sha256']
-        assert stat.S_IMODE(p.stat().st_mode) == row['mode']
-        src = Path(MANIFEST['source'])/row['path']
-        assert src.read_bytes() == p.read_bytes()
-        assert not src.samefile(p)
-    assert (PLUGIN/'LICENSE').is_file()
+    expected = {r['path'] for r in rows}
+    actual = {str(p.relative_to(PLUGIN)) for p in PLUGIN.rglob('*') if p.is_file()}
+    assert expected <= actual
+    license_row = next(r for r in rows if r['path'] == 'LICENSE')
+    assert hashlib.sha256((PLUGIN/'LICENSE').read_bytes()).hexdigest() == license_row['sha256']
 
 def test_no_assistant_integrations():
     forbidden = re.compile(r'jarvis|AgentBridge|agent_hook|hermes|opencode|codex|ApprovalCard',re.I)
@@ -39,7 +36,7 @@ def test_manifest_and_local_imports_complete():
 
 def test_all_qml_parses_without_executing_plugin():
     paths = sorted(PLUGIN.rglob('*.qml'))
-    assert len(paths) == 41
+    assert len(paths) >= sum(r["path"].endswith(".qml") for r in MANIFEST["files"])
     errors=[]
     for p in paths:
         result=subprocess.run(['/usr/lib/qt6/bin/qmlformat','--ignore-settings',str(p)],
@@ -190,3 +187,15 @@ assert.deepEqual(sizeFor("aifleet", {}, {w:0,h:0,r:0}), { w: 440, h: 380, r: 34 
     result = subprocess.run(['/usr/bin/node', '-e', source + '\n' + assertions], capture_output=True, text=True, timeout=15)
     assert result.returncode == 0, result.stderr
 
+
+
+def test_motion_retargeting_and_reduced_motion_offscreen(tmp_path):
+    runtime = tmp_path/'runtime'
+    runtime.mkdir(mode=0o700)
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software',
+               QT_QPA_PLATFORMTHEME='', QT_STYLE_OVERRIDE='Fusion',
+               XDG_RUNTIME_DIR=str(runtime), XDG_CACHE_HOME=str(tmp_path/'cache'))
+    result = subprocess.run(['/usr/lib/qt6/bin/qmltestrunner', '-input',
+                             str(ROOT/'verification/motion/tst_motion.qml')],
+                            env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stdout + result.stderr

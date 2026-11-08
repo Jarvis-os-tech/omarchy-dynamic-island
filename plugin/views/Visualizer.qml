@@ -7,9 +7,10 @@ Row {
 
   property bool playing: false
   property color color: "white"
-  property int bars: 4
+  property int bars: 5
   property real barWidth: 3
   property real maxHeight: 14
+  property bool reducedMotion: false
 
   spacing: Math.max(1, Math.round(barWidth * 0.75))
   height: maxHeight
@@ -24,20 +25,20 @@ Row {
       anchors.verticalCenter: parent.verticalCenter
       width: viz.barWidth
       radius: width / 2
-      height: Math.max(viz.barWidth, viz.maxHeight * (viz.playing ? level : 0.2))
+      height: Math.max(viz.barWidth, viz.maxHeight * (viz.playing && !viz.reducedMotion ? level : 0.2))
       gradient: Gradient {
         GradientStop { position: 0; color: Qt.lighter(viz.color, 1.35) }
         GradientStop { position: 1; color: viz.color }
       }
 
-      Behavior on height { NumberAnimation { duration: 190; easing.type: Easing.InOutSine } }
+      Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.InOutSine } }
     }
   }
 
   Timer {
-    interval: 200
+    interval: 160
     repeat: true
-    running: viz.playing && viz.visible
+    running: viz.playing && viz.visible && !viz.reducedMotion
     onTriggered: {
       for (var i = 0; i < repeater.count; i++) {
         var bar = repeater.itemAt(i)

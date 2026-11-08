@@ -47,6 +47,19 @@ Mouse:
 
 ## Look
 
+The default look is now a floating OLED-black capsule with a 10px top gap.
+The body and its input region share one interruptible spring: press it to
+compress the pill, hold for 420ms to expand, or hover for 550ms to open it.
+Leaving the expanded panel gives you 750ms to return before it closes.
+Activity changes send a brief highlight along the lower edge; music controls
+use the artwork color. Music bars animate with playback, rather than measuring
+the sound amplitude. The existing notch and theme styles remain selectable.
+
+Set `"reducedMotion": true` to skip geometry springs, content zoom/blur,
+media-bar motion and activity sweeps. Other activity-specific indicators may
+still animate. Set `"expandOnHover": false` for click/hold interaction only.
+
+
 The island is drawn as a piece of dark glass in your theme's colors: a body
 shaded slightly from top to bottom with a hairline rim, words set in iA
 Writer Quattro (Omarchy ships it) with numbers and icons in your theme's
@@ -121,22 +134,22 @@ apply as soon as you save the file.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `style` | `"notch"` | `"notch"` is attached to the top edge like a MacBook notch; `"island"` floats just below it |
+| `style` | `"island"` | `"notch"` is attached to the top edge like a MacBook notch; `"island"` floats just below it |
 | `background` | `"theme"` | `"theme"` uses the theme background; `"black"` is true black like the hardware island |
 | `idle` | `"pill"` | `"hidden"` removes the pill when nothing is live |
 | `idleFace` | `"ticker"` | What the resting pill shows: `"ticker"`, `"clock"`, `"lens"` (a camera lens, like the hardware island) or `"none"` |
 | `scale` | `1` | Size multiplier (0.6–2) |
-| `topMargin` | `6` | Gap above the island in `island` style |
+| `topMargin` | `10` | Gap above the island in `island` style |
 | `reserveSpace` | `true` | Keep a strip free across the top for the island. `false` lets windows fill the top of the screen and the island/notch sits over them, so no empty band is left beside it |
 | `keybind` | `"SUPER + ALT + I"` | Key that toggles `reserveSpace`. The island adds it to `~/.config/hypr/bindings.lua` (skipped if the key is already taken) and removes it on uninstall; `false` for none |
 | `monitor` | `"primary"` | `"primary"`, `"focused"`, or a monitor name like `"eDP-1"` |
 | `layer` | `"top"` | `"overlay"` keeps it above fullscreen windows |
-| `expandOnHover` | `false` | Open on hover instead of on click |
+| `expandOnHover` | `true` | Open on hover instead of on click |
 | `clockFormat` | `"h:mm AP"` | Qt date format for the expanded clock |
 | `mediaLingerSeconds` | `30` | How long a paused track stays in the island |
 | `notchWidth`, `notchHeight`, `notchRadius` | `0` | Fit a real display cutout: see below |
 | `visualizerColor` | `"accent"` | `"artwork"` colors the equalizer and glow from the album cover |
-| `textFont` | `"iA Writer Quattro V"` | Font for words; `"theme"` uses your theme font everywhere |
+| `textFont` | `"Inter"` | Font for words; `"theme"` uses your theme font everywhere |
 | `glow` | `false` | Soft light behind the island in the music's color |
 | `calendars` | `[]` | iCalendar links or files for the next-meeting activity, e.g. `["https://…/basic.ics", "~/cal.ics"]` |
 | `calendarLeadMinutes` | `15` | How early a meeting appears |
