@@ -187,7 +187,7 @@ Item {
     }
 
     // ------------------------------------------------------------------
-    // Bottom Dock: 5 Quick Action / Utility Tiles
+    // Bottom Dock: 4 Clean Quick Action Utility Tiles
     // ------------------------------------------------------------------
     Item {
         id: dock
@@ -199,8 +199,8 @@ Item {
         anchors.bottomMargin: island.s(18)
         height: island.s(52)
 
-        readonly property real tileSpacing: island.s(6)
-        readonly property real tileWidth: (width - tileSpacing * 4) / 5
+        readonly property real tileSpacing: island.s(8)
+        readonly property real tileWidth: (width - tileSpacing * 3) / 4
 
         Row {
             anchors.fill: parent
@@ -273,74 +273,7 @@ Item {
                 }
             }
 
-            // 2. Calendar
-            Rectangle {
-                id: calTile
-                width: dock.tileWidth
-                height: dock.height
-                radius: island.s(12)
-                color: calMouse.pressed ? Util.alpha(island.accentColor, 0.25) : (calMouse.containsMouse ? Util.alpha(island.fg, 0.12) : Util.alpha(island.fg, 0.055))
-                border.width: 1
-                border.color: calMouse.containsMouse ? Util.alpha(island.accentColor, 0.4) : Util.alpha(island.fg, 0.08)
-                scale: calMouse.pressed ? 0.94 : (calMouse.containsMouse ? 1.03 : 1)
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 120
-                        easing.type: Easing.OutQuad
-                    }
-                }
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 120
-                    }
-                }
-                Behavior on border.color {
-                    ColorAnimation {
-                        duration: 120
-                    }
-                }
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: island.s(3)
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "󰃭"
-                        textFormat: Text.PlainText
-                        renderType: Text.NativeRendering
-                        font.family: island.fontFamily
-                        font.pixelSize: island.f(17)
-                        color: calMouse.containsMouse ? island.accentColor : island.fg
-                    }
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Calendar"
-                        textFormat: Text.PlainText
-                        renderType: Text.NativeRendering
-                        font.family: island.textFamily
-                        font.pixelSize: island.f(10.5)
-                        font.weight: Font.DemiBold
-                        color: calMouse.containsMouse ? island.accentColor : island.fgDim
-                    }
-                }
-
-                MouseArea {
-                    id: calMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (island && typeof island.openCalendar === "function") {
-                            island.openCalendar();
-                        }
-                    }
-                }
-            }
-
-            // 3. Screen Capture
+            // 2. Screen Capture
             Rectangle {
                 id: captureTile
                 width: dock.tileWidth
@@ -408,7 +341,7 @@ Item {
                 }
             }
 
-            // 4. Mute Microphone
+            // 3. Mute Microphone
             Rectangle {
                 id: micTile
                 width: dock.tileWidth
@@ -480,7 +413,7 @@ Item {
                 }
             }
 
-            // 5. Stopwatch
+            // 4. Stopwatch
             Rectangle {
                 id: stopwatchTile
                 width: dock.tileWidth

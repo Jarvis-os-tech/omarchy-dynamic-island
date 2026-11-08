@@ -40,18 +40,19 @@ Item {
         return v === undefined || v === null ? fallback : v;
     }
 
-    readonly property bool notch: setting("style", "notch") !== "island"
+    readonly property bool notch: setting("style", "island") !== "island"
     readonly property string appearance: {
-        var a = String(setting("appearance", "glass"));
+        var a = String(setting("appearance", "black"));
         return Model.validAppearance(a) ? a : "glass";
     }
     readonly property bool blackBackground: setting("background", "theme") === "black"
     readonly property bool idleHidden: setting("idle", "pill") === "hidden"
     readonly property real scaleFactor: Math.max(0.6, Math.min(2, Number(setting("scale", 1)) || 1))
-    readonly property int topMargin: notch ? 0 : s(Number(setting("topMargin", 6)))
+    readonly property int topMargin: notch ? 0 : s(Number(setting("topMargin", 10)))
     readonly property bool reserveSpace: setting("reserveSpace", true) !== false
     readonly property string monitorSetting: String(setting("monitor", "primary"))
-    readonly property bool expandOnHover: setting("expandOnHover", false) === true
+    readonly property bool expandOnHover: setting("expandOnHover", true) === true
+    readonly property bool reducedMotion: setting("reducedMotion", false) === true
     readonly property string clockFormat: String(setting("clockFormat", "h:mm AP"))
     readonly property bool showVolume: setting("volume", true) !== false
     readonly property bool showBrightness: setting("brightness", true) !== false
@@ -183,14 +184,14 @@ Item {
     readonly property color outline: (blackBackground || root.appearance !== "theme") ? "transparent" : Util.alpha(Color.foreground, 0.1)
     // Surface gradients & rim highlights:
     // "glass": smoked blue glass with a quiet, translucent rim
-    // "black": OLED black (#fa05070a / #fc05070a), rim #1f242d
-    // "graphite": matte slate (#f21c1f26 / #f21c1f26), rim #2d3340
+    // "black": opaque OLED surface, with a quiet white hairline
+    // "graphite": matte slate, rim #2d3340
     // "theme": dynamic system theme tokens
     readonly property color surfaceTop: {
         if (root.appearance === "glass")
             return "#ee252b38";
         if (root.appearance === "black")
-            return "#fa05070a";
+            return "#09090b";
         if (root.appearance === "graphite")
             return "#f21c2029";
         return Qt.tint(surface, Util.alpha(Color.foreground, blackBackground ? 0.05 : 0.055));
@@ -199,7 +200,7 @@ Item {
         if (root.appearance === "glass")
             return "#f510141d";
         if (root.appearance === "black")
-            return "#fc05070a";
+            return "#000000";
         if (root.appearance === "graphite")
             return "#f21c2029";
         return blackBackground ? "#000000" : Qt.darker(surface, 1.28);
@@ -212,17 +213,16 @@ Item {
         if (root.appearance === "glass")
             return Util.alpha("#c3d5f0", 0.22);
         if (root.appearance === "black")
-            return "#1f242d";
+            return Util.alpha("#ffffff", 0.09);
         if (root.appearance === "graphite")
             return "#2d3340";
         return Util.alpha(Color.foreground, blackBackground ? 0.08 : 0.1);
     }
-    // Numbers, time and icons in the theme's (Nerd) monospace; words in iA
-    // Writer Quattro, which Omarchy ships and which sits well beside a mono.
+    // Numbers, time and icons use the theme's Nerd font; words use Inter.
     // "textFont": "theme" keeps everything in the theme font.
     readonly property string fontFamily: Style.font.family
     readonly property string textFamily: {
-        var t = String(setting("textFont", "iA Writer Quattro V"));
+        var t = String(setting("textFont", "Inter"));
         return t === "theme" ? Style.font.family : t;
     }
 
@@ -542,29 +542,6 @@ Item {
         onTriggered: {
             root.micFloor = Model.updateNoiseFloor(root.micFloor, root.micRawPeak, root.speechActive);
         }
-    }
-
-    property bool voiceAgentActive: false
-    property string voiceAgentState: "listening"
-
-    Timer {
-        id: voiceAgentSafetyTimer
-        interval: 4000
-        repeat: false
-        onTriggered: {
-            root.voiceAgentActive = false;
-            root.voiceAgentState = "idle";
-        }
-    }
-
-    readonly property string activeVoiceState: {
-        if (demo && demo.voiceState)
-            return demo.voiceState;
-        if (voiceAgentActive && voiceAgentState)
-            return voiceAgentState;
-        if (speechActive)
-            return "listening";
-        return "idle";
     }
 
     // ------------------------------------------------------------------
@@ -1449,6 +1426,8 @@ Item {
         };
     }
     property int edgeSweep: 0
+    onViewChanged: if (ready && !reducedMotion)
+        edgeSweep++
 
     // A bead of light runs along the lip when something arrives.
     onNotificationChanged: if (notification) {
@@ -1461,8 +1440,7 @@ Item {
     // ------------------------------------------------------------------
     readonly property bool recordingActivity: showRecording && (demo && demo.recording !== undefined ? demo.recording === true : recording)
     readonly property bool mediaActivity: hasMedia && (mediaPlaying || mediaLinger || (demoMedia !== null))
-    readonly property bool voiceAgentBusy: voiceAgentActive && (voiceAgentState === "speaking" || voiceAgentState === "thinking" || (voiceAgentState === "listening" && (speechActive || voiceLevel > 0.04)))
-    readonly property bool micActivity: showMic && (demo && demo.mic !== undefined ? demo.mic === true : (voiceAgentBusy || speechActive))
+    readonly property bool micActivity: showMic && (demo && demo.mic !== undefined ? demo.mic === true : micActive)
     readonly property bool inboxActivity: showInbox && inbox.length > 0
     readonly property bool timerActivity: clockSource.timerActive
     readonly property bool stopwatchActivity: clockSource.stopwatchActive
@@ -1596,7 +1574,7 @@ Item {
 
     Timer {
         id: hoverExpandTimer
-        interval: 380
+        interval: 550
         onTriggered: if (root.hovered && !root.userExpanded)
             root.expand()
     }
@@ -1609,7 +1587,7 @@ Item {
         } else {
             hoverExpandTimer.stop();
             if (userExpanded) {
-                collapseTimer.interval = 500;
+                collapseTimer.interval = 750;
                 collapseTimer.restart();
             }
         }
@@ -1733,11 +1711,9 @@ Item {
                 recording: true
             };
             recordingElapsed = 42;
-        } else if (kind === "mic" || kind === "voice" || kind.indexOf("mic:") === 0 || kind.indexOf("voice:") === 0) {
-            var vState = (kind.indexOf(":") > 0) ? kind.split(":")[1] : "listening";
+        } else if (kind === "mic") {
             demo = {
-                mic: true,
-                voiceState: vState
+                mic: true
             };
         } else if (kind === "split") {
             demo = {
@@ -2014,18 +1990,7 @@ Item {
                 root.clocks.toggleStopwatch();
             return "ok";
         }
-        // Voice agent state: "listening" | "thinking" | "speaking" | "off" | "idle"
         function voice(state: string): string {
-            var s = String(state || "listening").toLowerCase();
-            if (s === "off" || s === "stop" || s === "idle") {
-                root.voiceAgentActive = false;
-                root.voiceAgentState = "idle";
-                voiceAgentSafetyTimer.stop();
-            } else {
-                root.voiceAgentActive = true;
-                root.voiceAgentState = s;
-                voiceAgentSafetyTimer.restart();
-            }
             return "ok";
         }
         // Live activity for scripts; payload is JSON (see Activities.qml).
@@ -2191,35 +2156,20 @@ Item {
             id: stage
             anchors.fill: parent
 
-            // The spring: each dimension chases the current view's target with a
-            // little overshoot, which is most of what makes it feel like iOS.
-            property real w: root.s(root.viewSize.w)
-            property real h: root.s(root.viewSize.h)
-            property real r: root.s(root.viewSize.r)
-
-            Behavior on w {
-                SpringAnimation {
-                    spring: 3.4
-                    damping: 0.28
-                    mass: 1.0
-                    epsilon: 0.25
-                }
-            }
-            Behavior on h {
-                SpringAnimation {
-                    spring: 3.4
-                    damping: 0.32
-                    mass: 1.0
-                    epsilon: 0.25
-                }
-            }
-            Behavior on r {
-                SpringAnimation {
-                    spring: 3.4
-                    damping: 0.32
-                    mass: 1.0
-                    epsilon: 0.25
-                }
+            // Keep the silhouette and its hit area attached during every morph.
+            readonly property real w: morph.w
+            readonly property real h: morph.h
+            readonly property real r: morph.r
+            IslandMotion {
+                id: morph
+                targetWidth: root.s(root.viewSize.w)
+                targetHeight: root.s(root.viewSize.h)
+                targetRadius: root.s(root.viewSize.r)
+                pressed: islandPress.pressed && !root.userExpanded
+                hovered: root.hovered
+                expanded: root.userExpanded
+                reducedMotion: root.reducedMotion
+                hoverGrowth: root.s(4)
             }
 
             readonly property real earSize: root.s(9)
@@ -2404,6 +2354,7 @@ Item {
                 opacity: lit ? breath : 0
                 visible: opacity > 0.01
                 property real breath: 0.5
+                z: -1
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -2413,7 +2364,7 @@ Item {
                 }
 
                 SequentialAnimation on breath {
-                    running: glow.lit
+                    running: glow.lit && !root.reducedMotion
                     loops: Animation.Infinite
                     NumberAnimation {
                         to: 0.28
@@ -2452,15 +2403,6 @@ Item {
                 color: "transparent"
                 clip: true
                 opacity: width < 4 ? 0 : 1
-                scale: islandPress.pressed ? 0.965 : 1
-                transformOrigin: Item.Top
-
-                Behavior on scale {
-                    NumberAnimation {
-                        duration: 220
-                        easing.type: Easing.OutBack
-                    }
-                }
                 Behavior on opacity {
                     NumberAnimation {
                         duration: 160
@@ -2475,16 +2417,27 @@ Item {
                     id: content
                     // ViewSlots read this to put themselves on the pixel grid.
                     readonly property real dpr: root.dpr
+                    readonly property bool reducedMotion: root.reducedMotion
                     width: island.width
                     height: island.height
 
                     MouseArea {
                         id: islandPress
                         anchors.fill: parent
+                        property bool held: false
+                        pressAndHoldInterval: 420
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onPressed: held = false
+                        onPressAndHold: function (mouse) {
+                            if (mouse.button === Qt.LeftButton && !root.userExpanded) {
+                                held = true;
+                                root.expand();
+                            }
+                        }
                         cursorShape: Qt.PointingHandCursor
                         onClicked: function (mouse) {
-                            root.islandClicked(mouse.button);
+                            if (!held)
+                                root.islandClicked(mouse.button);
                         }
                         onWheel: function (wheel) {
                             root.adjustVolume(wheel.angleDelta.y);
@@ -2501,9 +2454,9 @@ Item {
                         tone: root.edgeState.tone
                         level: root.edgeState.level
                         progress: root.edgeState.progress === undefined ? -1 : root.edgeState.progress
-                        pulse: root.edgeState.pulse === true
+                        pulse: !root.reducedMotion && root.edgeState.pulse === true
                         pulsePeriod: root.edgeState.period || 1400
-                        sweepKey: root.edgeSweep
+                        sweepKey: root.reducedMotion ? 0 : root.edgeSweep
                     }
 
                     // The resting face follows the island's own size (it never waits
@@ -2787,11 +2740,12 @@ Item {
                 border.width: 1
                 border.color: root.rim
                 opacity: root.showBubble ? 1 : 0
-                scale: root.showBubble ? 1 : 0.4
+                scale: root.showBubble ? (bubbleMouse.pressed ? 0.92 : (bubbleMouse.containsMouse ? 1.06 : 1)) : 0.4
                 visible: opacity > 0.01
                 clip: true
 
                 Behavior on x {
+                    enabled: !root.reducedMotion
                     SpringAnimation {
                         spring: 3.4
                         damping: 0.3
@@ -2804,6 +2758,7 @@ Item {
                     }
                 }
                 Behavior on scale {
+                    enabled: !root.reducedMotion
                     NumberAnimation {
                         duration: 320
                         easing.type: Easing.OutBack
@@ -2817,7 +2772,9 @@ Item {
                 }
 
                 MouseArea {
+                    id: bubbleMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
                         if (root.secondary === "inbox") {

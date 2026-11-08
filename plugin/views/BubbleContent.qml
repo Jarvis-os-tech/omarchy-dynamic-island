@@ -84,24 +84,12 @@ Item {
 
     Text {
         anchors.centerIn: parent
-        visible: view.kind === "mic" && island && island.cameraActive
-        text: "󰄀"
+        visible: view.kind === "mic"
+        text: island && island.cameraActive ? "󰄀" : "󰍬"
         textFormat: Text.PlainText
         renderType: Text.NativeRendering
-        font.family: island.fontFamily
-        font.pixelSize: island.f(15)
-        color: island.greenColor
-    }
-
-    VoiceWaveform {
-        anchors.centerIn: parent
-        visible: view.kind === "mic" && (!island || !island.cameraActive)
-        island: view.island
-        voiceState: island && island.activeVoiceState ? island.activeVoiceState : "listening"
-        active: true
-        barCount: 3
-        barWidth: island ? island.s(2.5) : 2.5
-        maxHeight: island ? island.s(12) : 12
-        minHeight: island ? island.s(2.5) : 2.5
+        font.family: island ? island.fontFamily : "sans-serif"
+        font.pixelSize: island ? island.f(15) : 15
+        color: island && island.cameraActive ? island.greenColor : (island ? island.orangeColor : "#f97316")
     }
 }

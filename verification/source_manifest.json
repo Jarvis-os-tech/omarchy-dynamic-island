@@ -9,9 +9,9 @@
     },
     {
       "path": "Island.qml",
-      "sha256": "d16eb5c7d665f3f6abbe210cf199f0bf9ff93963607b8ca4737bd0bbdb4bea0c",
+      "sha256": "af02f7ac15a9d8c9238047104faa87e9c2fc33e8550cb69326c0de57dffef641",
       "mode": 420,
-      "bytes": 107899
+      "bytes": 106676
     },
     {
       "path": "IslandModel.js",
@@ -99,9 +99,9 @@
     },
     {
       "path": "views/BubbleContent.qml",
-      "sha256": "574600e542ba2778e998124df96c3aeddd6cfab79a43ddf7a40f5d99a7925348",
+      "sha256": "59b1265902e2bb221d5e9520d338539dcb7e183e71c3c2ddb37496e8bc4960c6",
       "mode": 420,
-      "bytes": 3951
+      "bytes": 3635
     },
     {
       "path": "views/CalendarCompact.qml",
@@ -159,9 +159,9 @@
     },
     {
       "path": "views/IdleExpanded.qml",
-      "sha256": "4456a3355617ee8eed28f83eec854c5f88fd896b7fcbe3685dec663801438734",
+      "sha256": "cf4b0869801dc99e2c1f751deeb9d298f46df72ba0fe9dde1a7d25f2a01978b4",
       "mode": 420,
-      "bytes": 22634
+      "bytes": 19966
     },
     {
       "path": "views/IdleFace.qml",
@@ -201,9 +201,9 @@
     },
     {
       "path": "views/MicCompact.qml",
-      "sha256": "ceeae7ef0f325c09316ef6ff69cb31844322ccdec38968908d9c80bfd41ff12c",
+      "sha256": "5e66446ff45960b0e1d72501d42a5bbdc9b2eac906fccd8a0989f09f248f3689",
       "mode": 420,
-      "bytes": 4825
+      "bytes": 1077
     },
     {
       "path": "views/NotificationView.qml",
